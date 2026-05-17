@@ -1,0 +1,864 @@
+L
+Copy
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scroller</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Outfit',sans-serif;background:#0a0a0f;color:#f0f0f0;min-height:100vh;}
+  input,textarea,button{font-family:'Outfit',sans-serif;}
+  .screen{display:none;} .screen.active{display:block;}
+  #app{max-width:480px;margin:0 auto;position:relative;min-height:100vh;}
+ 
+  /* TOPBAR */
+  #topbar{position:sticky;top:0;z-index:50;background:rgba(10,10,15,0.95);backdrop-filter:blur(20px);border-bottom:1px solid #1a1a2e;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-size:26px;font-weight:900;letter-spacing:-2px;background:linear-gradient(135deg,#ff6b6b,#ffd93d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  #btn-create-post{background:linear-gradient(135deg,#ff6b6b,#ff8e53);border:none;border-radius:10px;padding:8px 16px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;}
+ 
+  /* BOTTOM NAV */
+  #bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(10,10,15,0.97);backdrop-filter:blur(20px);border-top:1px solid #1a1a2e;display:flex;justify-content:space-around;padding:10px 0 18px;z-index:50;}
+  .nav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 16px;opacity:0.4;transition:opacity .2s;}
+  .nav-btn.active{opacity:1;}
+  .nav-btn span:first-child{font-size:22px;}
+  .nav-btn .nav-lbl{font-size:10px;color:#999;font-weight:400;}
+  .nav-btn.active .nav-lbl{color:#ff6b6b;font-weight:700;}
+ 
+  /* PAGE CONTENT */
+  #page-content{padding-bottom:80px;}
+ 
+  /* LOGIN SCREEN */
+  #login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px;}
+  .logo-hero{font-size:52px;font-weight:900;letter-spacing:-4px;background:linear-gradient(135deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;margin-bottom:8px;}
+  .card{background:#111118;border:1px solid #1e1e2e;border-radius:24px;padding:26px 22px;width:100%;max-width:420px;}
+  .tab-row{display:flex;margin-bottom:22px;background:#0a0a0f;border-radius:12px;padding:4px;}
+  .tab-btn{flex:1;padding:10px 0;border-radius:8px;border:none;cursor:pointer;font-weight:600;font-size:14px;transition:all .2s;background:transparent;color:#666;}
+  .tab-btn.active{background:linear-gradient(135deg,#ff6b6b,#ff8e53);color:#fff;}
+  .form-group{display:flex;flex-direction:column;gap:10px;}
+  .lbl{font-size:11px;color:#666;font-weight:700;letter-spacing:1px;margin-bottom:-4px;}
+  .inp{width:100%;background:#0f0f17;border:1px solid #1e1e2e;border-radius:10px;padding:11px 14px;color:#f0f0f0;font-size:14px;outline:none;}
+  .inp:focus{border-color:#ff6b6b55;}
+  .btn-primary{background:linear-gradient(135deg,#ff6b6b,#ff8e53);border:none;border-radius:12px;padding:12px 20px;color:#fff;font-weight:700;font-size:15px;cursor:pointer;width:100%;margin-top:4px;}
+  .btn-ghost{background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:10px 16px;color:#ccc;font-weight:600;cursor:pointer;font-size:14px;}
+  .btn-danger-ghost{background:#1a1a2e;border:1px solid #ff6b6b33;border-radius:10px;padding:10px 16px;color:#ff6b6b;font-weight:600;cursor:pointer;font-size:14px;}
+  .demo-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:8px;background:#0f0f17;border:1px solid #1e1e2e;border-radius:10px;color:#ccc;cursor:pointer;text-align:left;}
+  .demo-btn img{width:34px;height:34px;border-radius:50%;background:#222;}
+  .err-box{background:#2a0a0a;border:1px solid #ff444433;border-radius:10px;padding:10px 14px;color:#ff8888;font-size:13px;margin-bottom:8px;}
+ 
+  /* AVATAR PICKER */
+  .avatar-preview{text-align:center;margin-bottom:12px;}
+  .avatar-preview img{width:80px;height:80px;border-radius:50%;border:3px solid #ff6b6b;background:#1a1a2e;}
+  .av-randomize{background:#ff6b6b;border:2px solid #0f0f17;border-radius:50%;width:26px;height:26px;color:#fff;font-size:14px;cursor:pointer;line-height:22px;text-align:center;position:absolute;bottom:0;right:0;}
+  .av-style-btn{padding:3px 9px;border-radius:20px;border:1px solid #333;background:transparent;color:#666;font-size:11px;cursor:pointer;}
+  .av-style-btn.active{border-color:#ff6b6b;background:#ff6b6b22;color:#ff6b6b;}
+  .av-bg-dot{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;}
+  .av-bg-dot.active{border-color:#fff;}
+ 
+  /* POSTS */
+  .post-card{border-bottom:1px solid #1a1a2e;}
+  .post-header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;}
+  .post-author{display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .post-author img{width:38px;height:38px;border-radius:50%;background:#222;}
+  .post-author .name{font-weight:700;font-size:14px;}
+  .post-author .sub{color:#777;font-size:12px;}
+  .post-img{width:100%;display:block;max-height:560px;object-fit:cover;}
+  .post-actions{padding:12px 16px 8px;}
+  .action-btn{background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:22px;margin-right:8px;}
+  .action-btn .count{font-size:13px;color:#888;}
+  .post-caption{font-size:14px;line-height:1.5;margin-bottom:6px;}
+  .comments-section{padding:0 16px 14px;}
+  .comment-item{font-size:13px;margin-bottom:6px;color:#ccc;}
+  .comment-item .cname{color:#fff;font-weight:700;}
+  .comment-item .ctime{color:#555;margin-left:6px;}
+  .comment-input-row{display:flex;gap:8px;margin-top:10px;}
+  .comment-input-row input{flex:1;background:#0f0f17;border:1px solid #1e1e2e;border-radius:10px;padding:8px 12px;color:#f0f0f0;font-size:13px;outline:none;}
+  .comment-submit{background:#ff6b6b;border:none;border-radius:10px;padding:8px 14px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;}
+  .delete-post-btn{background:none;border:none;color:#555;font-size:18px;cursor:pointer;padding:4px;}
+ 
+  /* EMPTY STATE */
+  .empty-state{text-align:center;padding:70px 24px;color:#555;}
+  .empty-state .empty-icon{font-size:48px;}
+  .empty-state p{margin-top:14px;color:#888;font-size:17px;font-weight:700;}
+  .empty-state .sub{margin-top:6px;font-size:13px;color:#555;font-weight:400;}
+ 
+  /* REELS */
+  #reels-container{height:calc(100vh - 130px);overflow-y:scroll;scroll-snap-type:y mandatory;}
+  #reels-container::-webkit-scrollbar{display:none;}
+  .reel-item{height:calc(100vh - 130px);scroll-snap-align:start;position:relative;background:#000;overflow:hidden;}
+  .reel-item img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;}
+  .reel-gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85) 0%,transparent 55%);}
+  .reel-info{position:absolute;bottom:24px;left:16px;right:70px;}
+  .reel-author{display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px;}
+  .reel-author img{width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:#222;}
+  .reel-author .name{font-weight:700;font-size:15px;color:#fff;}
+  .reel-author .sub{font-size:12px;color:rgba(255,255,255,.6);}
+  .reel-caption{font-size:14px;color:rgba(255,255,255,.9);line-height:1.4;}
+  .reel-actions{position:absolute;bottom:24px;right:16px;display:flex;flex-direction:column;gap:22px;align-items:center;}
+  .reel-action-btn{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:28px;}
+  .reel-action-btn .count{font-size:12px;color:rgba(255,255,255,.8);}
+  .reel-counter{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.5);border-radius:20px;padding:3px 12px;font-size:12px;color:rgba(255,255,255,.7);}
+ 
+  /* SEARCH */
+  #search-screen-content{padding:20px 16px;}
+  .search-input-wrap{position:relative;margin-bottom:20px;}
+  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:18px;}
+  #search-input{padding-left:46px !important;}
+  .user-result{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:14px;background:#111118;border:1px solid #1a1a2e;margin-bottom:8px;}
+  .user-result-info{display:flex;align-items:center;gap:12px;cursor:pointer;flex:1;}
+  .user-result-info img{width:48px;height:48px;border-radius:50%;background:#222;}
+  .user-result-info .name{font-weight:700;}
+  .user-result-info .uname{color:#888;font-size:13px;}
+  .user-result-info .flw{color:#555;font-size:12px;}
+  .follow-btn{background:linear-gradient(135deg,#ff6b6b,#ff8e53);border:none;border-radius:10px;padding:8px 14px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;}
+  .follow-btn.following{background:transparent;border:1px solid #ff6b6b;color:#ff6b6b;}
+ 
+  /* PROFILE */
+  #profile-header{padding:22px 20px 16px;border-bottom:1px solid #1a1a2e;}
+  .profile-top{display:flex;align-items:center;gap:20px;margin-bottom:16px;}
+  .profile-top img{width:80px;height:80px;border-radius:50%;border:3px solid #ff6b6b;background:#222;flex-shrink:0;}
+  .profile-stats{display:flex;gap:28px;margin-bottom:16px;}
+  .stat{text-align:center;}
+  .stat .val{font-weight:800;font-size:20px;}
+  .stat .lbl{color:#777;font-size:12px;}
+  .profile-btns{display:flex;gap:10px;}
+  #posts-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;padding:2px;}
+  .grid-post{position:relative;padding-bottom:100%;background:#111;overflow:hidden;}
+  .grid-post img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .grid-delete-btn{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.65);border:none;border-radius:50%;width:22px;height:22px;color:#fff;font-size:13px;cursor:pointer;line-height:22px;text-align:center;}
+  .blocked-notice{margin-top:10px;padding:10px 14px;background:#1a0808;border:1px solid #ff6b6b33;border-radius:10px;color:#ff8888;font-size:13px;}
+ 
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:flex-end;justify-content:center;z-index:200;display:none;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:#111118;border-radius:24px 24px 0 0;padding:22px 20px 36px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .modal-close{background:#1a1a2e;border:none;border-radius:50%;width:30px;height:30px;color:#ccc;font-size:16px;cursor:pointer;line-height:30px;text-align:center;}
+  .samples-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;}
+  .sample-img{padding-bottom:100%;position:relative;border-radius:8px;overflow:hidden;cursor:pointer;outline:2px solid transparent;}
+  .sample-img.selected{outline-color:#ff6b6b;}
+  .sample-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  #post-preview{width:100%;height:150px;object-fit:cover;border-radius:10px;margin-bottom:12px;display:none;}
+ 
+  /* TOAST */
+  #toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);color:#fff;padding:10px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .3s;}
+  #toast.show{opacity:1;}
+</style>
+</head>
+<body>
+ 
+<div id="toast"></div>
+ 
+<!-- ═══ LOGIN SCREEN ═══ -->
+<div id="login-screen">
+  <div class="logo-hero">scroller</div>
+  <p style="color:#666;margin-bottom:32px;font-size:14px;">share your world ✦ one scroll at a time</p>
+  <div class="card">
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchLoginTab('login')">Log In</button>
+      <button class="tab-btn" onclick="switchLoginTab('signup')">Sign Up</button>
+    </div>
+    <div id="login-err" class="err-box" style="display:none;"></div>
+ 
+    <!-- LOGIN FORM -->
+    <div id="form-login" class="form-group">
+      <span class="lbl">USERNAME</span>
+      <input class="inp" id="login-uname" placeholder="your.username" onkeydown="if(event.key==='Enter')doLogin()" />
+      <button class="btn-primary" onclick="doLogin()">Log In →</button>
+      <p style="color:#555;font-size:12px;text-align:center;margin-top:8px;">— or pick a demo user —</p>
+      <div id="demo-users-list"></div>
+    </div>
+ 
+    <!-- SIGNUP FORM -->
+    <div id="form-signup" class="form-group" style="display:none;">
+      <div class="avatar-preview">
+        <div style="position:relative;display:inline-block;">
+          <img id="signup-pfp-preview" src="" />
+          <button class="av-randomize" onclick="randomizeSeed()">↺</button>
+        </div>
+        <div id="av-styles-row" style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:10px;"></div>
+        <div id="av-bgs-row" style="display:flex;gap:6px;justify-content:center;margin-top:8px;"></div>
+      </div>
+      <span class="lbl">USERNAME</span>
+      <input class="inp" id="signup-uname" placeholder="your.username" />
+      <span class="lbl">DISPLAY NAME</span>
+      <input class="inp" id="signup-dname" placeholder="Your Name" />
+      <span class="lbl">BIO</span>
+      <input class="inp" id="signup-bio" placeholder="Tell the world about you..." />
+      <button class="btn-primary" onclick="doSignup()">Create Account 🎉</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ═══ MAIN APP ═══ -->
+<div id="app" style="display:none;">
+  <!-- Top bar -->
+  <div id="topbar">
+    <span class="logo">scroller</span>
+    <button id="btn-create-post" onclick="openCreateModal()">+ Post</button>
+  </div>
+ 
+  <!-- Page content -->
+  <div id="page-content">
+    <div id="screen-home" class="screen active"></div>
+    <div id="screen-reels" class="screen">
+      <div id="reels-container"></div>
+    </div>
+    <div id="screen-search" class="screen">
+      <div id="search-screen-content">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="inp" id="search-input" placeholder="Search username or name..." oninput="renderSearch()" />
+        </div>
+        <div id="search-results"></div>
+      </div>
+    </div>
+    <div id="screen-profile" class="screen">
+      <div id="profile-header">
+        <div class="profile-top">
+          <img id="profile-pfp" src="" />
+          <div id="profile-info"></div>
+        </div>
+        <div class="profile-stats">
+          <div class="stat"><div class="val" id="stat-posts">0</div><div class="lbl">Posts</div></div>
+          <div class="stat"><div class="val" id="stat-followers">0</div><div class="lbl">Followers</div></div>
+          <div class="stat"><div class="val" id="stat-following">0</div><div class="lbl">Following</div></div>
+        </div>
+        <div class="profile-btns" id="profile-btns"></div>
+        <div id="profile-blocked-notice" class="blocked-notice" style="display:none;">You've blocked this user.</div>
+      </div>
+      <div id="posts-grid"></div>
+      <div id="profile-empty" class="empty-state" style="display:none;"><div class="empty-icon">📷</div><p>No posts yet</p></div>
+    </div>
+  </div>
+ 
+  <!-- Bottom nav -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" onclick="goScreen('home')" data-screen="home"><span>🏠</span><span class="nav-lbl">Feed</span></button>
+    <button class="nav-btn" onclick="goScreen('reels')" data-screen="reels"><span>🎞️</span><span class="nav-lbl">Reels</span></button>
+    <button class="nav-btn" onclick="goScreen('search')" data-screen="search"><span>🔍</span><span class="nav-lbl">Search</span></button>
+    <button class="nav-btn" onclick="goScreen('profile')" data-screen="profile"><span>👤</span><span class="nav-lbl">Me</span></button>
+  </nav>
+</div>
+ 
+<!-- ═══ CREATE POST MODAL ═══ -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span style="font-weight:800;font-size:17px;">New Post</span>
+      <button class="modal-close" onclick="closeCreateModal()">✕</button>
+    </div>
+    <p style="color:#666;font-size:12px;margin-bottom:8px;">PICK A SAMPLE IMAGE</p>
+    <div class="samples-grid" id="samples-grid"></div>
+    <p style="color:#666;font-size:12px;margin-bottom:6px;">OR PASTE IMAGE URL</p>
+    <input class="inp" id="post-url-input" placeholder="https://..." oninput="onPostUrlChange()" style="margin-bottom:10px;" />
+    <img id="post-preview" src="" />
+    <textarea class="inp" id="post-caption" placeholder="Write a caption..." rows="3" style="resize:none;margin-bottom:14px;"></textarea>
+    <button class="btn-primary" onclick="submitPost()">Share 🚀</button>
+  </div>
+</div>
+ 
+<!-- ═══ EDIT PROFILE MODAL ═══ -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span style="font-weight:800;font-size:17px;">Edit Profile</span>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="avatar-preview">
+      <div style="position:relative;display:inline-block;">
+        <img id="edit-pfp-preview" src="" />
+        <button class="av-randomize" onclick="randomizeEditSeed()">↺</button>
+      </div>
+      <div id="edit-av-styles-row" style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:10px;"></div>
+      <div id="edit-av-bgs-row" style="display:flex;gap:6px;justify-content:center;margin-top:8px;"></div>
+    </div>
+    <div class="form-group" style="margin-top:12px;">
+      <span class="lbl">DISPLAY NAME</span>
+      <input class="inp" id="edit-dname" placeholder="Your Name" />
+      <span class="lbl">BIO</span>
+      <input class="inp" id="edit-bio" placeholder="Bio..." />
+      <button class="btn-primary" onclick="saveEditProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+ 
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const uid = () => Math.random().toString(36).slice(2,9);
+const NOW = Date.now();
+const timeAgo = ts => {
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return s+'s'; if(s<3600) return Math.floor(s/60)+'m';
+  if(s<86400) return Math.floor(s/3600)+'h'; return Math.floor(s/86400)+'d';
+};
+ 
+let users = {
+  u1:{id:'u1',username:'alex.shoots',displayName:'Alex Rivera',bio:'📸 street & portrait',pfp:'https://api.dicebear.com/7.x/adventurer/svg?seed=alex&backgroundColor=b6e3f4',followers:['u2'],following:['u2','u3'],blocked:[]},
+  u2:{id:'u2',username:'maya.waves',displayName:'Maya Chen',bio:'🌊 ocean soul',pfp:'https://api.dicebear.com/7.x/adventurer/svg?seed=maya&backgroundColor=ffdfbf',followers:['u1','u3'],following:['u1'],blocked:[]},
+  u3:{id:'u3',username:'kai.frames',displayName:'Kai Nakamura',bio:'🎬 filmmaker',pfp:'https://api.dicebear.com/7.x/adventurer/svg?seed=kai&backgroundColor=c0aede',followers:['u1'],following:['u2'],blocked:[]},
+};
+let posts = [
+  {id:'p1',authorId:'u1',url:'https://picsum.photos/seed/street1/600/700',caption:'Golden hour never disappoints ✨',likes:['u2'],comments:[{id:'c1',authorId:'u2',text:'Stunning shot! 😍',ts:NOW-3600000}],ts:NOW-7200000},
+  {id:'p2',authorId:'u2',url:'https://picsum.photos/seed/ocean22/600/700',caption:'Lost at sea 🌊',likes:['u1','u3'],comments:[],ts:NOW-14400000},
+  {id:'p3',authorId:'u3',url:'https://picsum.photos/seed/city33/600/700',caption:'Every frame tells a story 🎬',likes:['u1'],comments:[{id:'c2',authorId:'u1',text:'incredible 🔥',ts:NOW-1800000}],ts:NOW-28800000},
+  {id:'p4',authorId:'u1',url:'https://picsum.photos/seed/port44/600/750',caption:'The light was just right',likes:[],comments:[],ts:NOW-86400000},
+  {id:'p5',authorId:'u2',url:'https://picsum.photos/seed/beach55/600/750',caption:'Chasing sunsets forever 🌅',likes:['u3'],comments:[],ts:NOW-172800000},
+  {id:'p6',authorId:'u3',url:'https://picsum.photos/seed/urban66/600/700',caption:'Concrete jungle dreams',likes:['u2','u1'],comments:[],ts:NOW-259200000},
+];
+ 
+let meId = null;
+const me = () => users[meId];
+let currentScreen = 'home';
+let viewingProfileId = null;
+ 
+// Avatar config
+const AV_STYLES = ['adventurer','lorelei','micah','personas','croodles','fun-emoji','pixel-art'];
+const AV_BGS = ['b6e3f4','ffdfbf','c0aede','ffd5dc','d1fadf','fef9c3','e0e7ff'];
+let signupAvStyle = 'adventurer', signupAvBg = 'b6e3f4', signupAvSeed = 'myseed';
+let editAvStyle = 'adventurer', editAvBg = 'b6e3f4', editAvSeed = 'eseed';
+ 
+// Sample post images
+const SAMPLES = Array.from({length:9},(_,i)=>`https://picsum.photos/seed/sc${i+1}x/600/700`);
+let selectedSample = '';
+ 
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = ok ? '#22c55e' : '#ef4444';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+ 
+// ═══════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════
+function switchLoginTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='signup')));
+  document.getElementById('form-login').style.display = tab==='login' ? 'flex' : 'none';
+  document.getElementById('form-signup').style.display = tab==='signup' ? 'flex' : 'none';
+  document.getElementById('login-err').style.display = 'none';
+}
+ 
+function showErr(msg) {
+  const e = document.getElementById('login-err');
+  e.textContent = msg; e.style.display = 'block';
+}
+ 
+function doLogin() {
+  const uname = document.getElementById('login-uname').value.trim().toLowerCase();
+  const found = Object.values(users).find(u=>u.username===uname);
+  if(!found) { showErr('Username not found'); return; }
+  loginAs(found.id);
+}
+ 
+function loginAs(id) {
+  meId = id;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  goScreen('home');
+  showToast('Welcome @'+me().username+'!');
+}
+ 
+function logout() {
+  meId = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-uname').value = '';
+}
+ 
+function doSignup() {
+  const uname = document.getElementById('signup-uname').value.trim().toLowerCase().replace(/[^a-z0-9._]/g,'');
+  const dname = document.getElementById('signup-dname').value.trim();
+  const bio = document.getElementById('signup-bio').value.trim();
+  if(uname.length < 3) { showErr('Username must be 3+ characters'); return; }
+  if(!dname) { showErr('Enter a display name'); return; }
+  if(Object.values(users).some(u=>u.username===uname)) { showErr('Username already taken!'); return; }
+  const id = 'u'+uid();
+  const pfp = buildPfpUrl(signupAvStyle, signupAvSeed, signupAvBg);
+  users[id] = {id, username:uname, displayName:dname, bio, pfp, followers:[], following:[], blocked:[]};
+  loginAs(id);
+}
+ 
+// ═══════════════════════════════════════════════════════
+// AVATAR HELPERS
+// ═══════════════════════════════════════════════════════
+function buildPfpUrl(style, seed, bg) {
+  return `https://api.dicebear.com/7.x/${style}/svg?seed=${seed}&backgroundColor=${bg}`;
+}
+ 
+function buildAvStylesRow(containerId, currentStyle, onSelect) {
+  const row = document.getElementById(containerId);
+  row.innerHTML = '';
+  AV_STYLES.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'av-style-btn' + (s===currentStyle?' active':'');
+    b.textContent = s.split('-')[0];
+    b.onclick = () => onSelect(s);
+    row.appendChild(b);
+  });
+}
+ 
+function buildAvBgsRow(containerId, currentBg, onSelect) {
+  const row = document.getElementById(containerId);
+  row.innerHTML = '';
+  AV_BGS.forEach(b => {
+    const d = document.createElement('div');
+    d.className = 'av-bg-dot' + (b===currentBg?' active':'');
+    d.style.background = '#'+b;
+    d.onclick = () => onSelect(b);
+    row.appendChild(d);
+  });
+}
+ 
+function updateSignupPfp() {
+  const url = buildPfpUrl(signupAvStyle, signupAvSeed, signupAvBg);
+  document.getElementById('signup-pfp-preview').src = url;
+}
+function randomizeSeed() { signupAvSeed = uid(); updateSignupPfp(); }
+ 
+function updateEditPfp() {
+  const url = buildPfpUrl(editAvStyle, editAvSeed, editAvBg);
+  document.getElementById('edit-pfp-preview').src = url;
+}
+function randomizeEditSeed() { editAvSeed = uid(); updateEditPfp(); }
+ 
+function initSignupAvatar() {
+  signupAvSeed = uid();
+  updateSignupPfp();
+  buildAvStylesRow('av-styles-row', signupAvStyle, s=>{ signupAvStyle=s; updateSignupPfp(); buildAvStylesRow('av-styles-row',s,arguments.callee); });
+  buildAvBgsRow('av-bgs-row', signupAvBg, b=>{ signupAvBg=b; updateSignupPfp(); buildAvBgsRow('av-bgs-row',b,arguments.callee); });
+}
+ 
+// ═══════════════════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════════════════
+function goScreen(screen) {
+  currentScreen = screen;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.screen===screen);
+  });
+  if(screen==='home') renderFeed();
+  if(screen==='reels') renderReels();
+  if(screen==='search') { document.getElementById('search-input').value=''; renderSearch(); }
+  if(screen==='profile') { viewingProfileId = meId; renderProfile(meId); }
+}
+ 
+function goViewProfile(userId) {
+  viewingProfileId = userId;
+  currentScreen = 'profile';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-profile').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  renderProfile(userId);
+}
+ 
+// ═══════════════════════════════════════════════════════
+// FEED
+// ═══════════════════════════════════════════════════════
+function getFeedPosts() {
+  return posts.filter(p => {
+    if(!me()) return false;
+    const author = users[p.authorId];
+    if(!author) return false;
+    if(me().blocked.includes(p.authorId)) return false;
+    if((author.blocked||[]).includes(meId)) return false;
+    return p.authorId===meId || me().following.includes(p.authorId);
+  });
+}
+ 
+function getAllVisiblePosts() {
+  return posts.filter(p => {
+    if(!me()) return false;
+    const author = users[p.authorId];
+    if(!author) return false;
+    if(me().blocked.includes(p.authorId)) return false;
+    if((author.blocked||[]).includes(meId)) return false;
+    return true;
+  });
+}
+ 
+function renderFeed() {
+  const feed = getFeedPosts();
+  const container = document.getElementById('screen-home');
+  if(!feed.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>Feed is empty</p><div class="sub">Follow people or post something!</div></div>';
+    return;
+  }
+  container.innerHTML = feed.map(p => postCardHTML(p)).join('');
+}
+ 
+function postCardHTML(post) {
+  const author = users[post.authorId];
+  if(!author) return '';
+  const liked = post.likes.includes(meId);
+  const isOwn = post.authorId === meId;
+  const cmtsHTML = post.comments.map(c => {
+    const ca = users[c.authorId];
+    return `<div class="comment-item"><span class="cname">@${ca?ca.username:'?'}</span> ${escHtml(c.text)}<span class="ctime">${timeAgo(c.ts)}</span></div>`;
+  }).join('');
+ 
+  return `
+  <div class="post-card" id="post-${post.id}">
+    <div class="post-header">
+      <div class="post-author" onclick="goViewProfile('${author.id}')">
+        <img src="${author.pfp}" onerror="this.src='https://api.dicebear.com/7.x/adventurer/svg?seed=fallback'" />
+        <div>
+          <div class="name">${escHtml(author.displayName)}</div>
+          <div class="sub">@${author.username} · ${timeAgo(post.ts)}</div>
+        </div>
+      </div>
+      ${isOwn ? `<button class="delete-post-btn" onclick="deletePost('${post.id}')">🗑</button>` : ''}
+    </div>
+    <img class="post-img" src="${post.url}" onerror="this.style.display='none'" />
+    <div class="post-actions">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="action-btn" onclick="toggleLike('${post.id}')">
+          <span>${liked?'❤️':'🤍'}</span><span class="count">${post.likes.length}</span>
+        </button>
+        <button class="action-btn" onclick="toggleComments('${post.id}')">
+          <span>💬</span><span class="count">${post.comments.length}</span>
+        </button>
+      </div>
+      ${post.caption ? `<p class="post-caption"><strong>${escHtml(author.displayName)}</strong> ${escHtml(post.caption)}</p>` : ''}
+    </div>
+    <div class="comments-section" id="cmts-${post.id}" style="display:none;">
+      <div id="cmts-list-${post.id}">${cmtsHTML}</div>
+      <div class="comment-input-row">
+        <input id="cmt-inp-${post.id}" placeholder="Add a comment..." onkeydown="if(event.key==='Enter')submitComment('${post.id}')" />
+        <button class="comment-submit" onclick="submitComment('${post.id}')">Post</button>
+      </div>
+    </div>
+  </div>`;
+}
+ 
+function toggleComments(postId) {
+  const el = document.getElementById('cmts-'+postId);
+  el.style.display = el.style.display==='none' ? 'block' : 'none';
+}
+ 
+function toggleLike(postId) {
+  const post = posts.find(p=>p.id===postId);
+  if(!post) return;
+  if(post.likes.includes(meId)) post.likes = post.likes.filter(x=>x!==meId);
+  else post.likes.push(meId);
+  if(currentScreen==='home') renderFeed();
+  if(currentScreen==='reels') renderReels();
+}
+ 
+function submitComment(postId) {
+  const inp = document.getElementById('cmt-inp-'+postId);
+  const text = inp.value.trim();
+  if(!text) return;
+  const post = posts.find(p=>p.id===postId);
+  if(!post) return;
+  post.comments.push({id:'c'+uid(), authorId:meId, text, ts:Date.now()});
+  inp.value = '';
+  const list = document.getElementById('cmts-list-'+postId);
+  const ca = me();
+  list.innerHTML += `<div class="comment-item"><span class="cname">@${ca.username}</span> ${escHtml(text)}<span class="ctime">just now</span></div>`;
+  const countEl = document.querySelector(`#post-${postId} .action-btn:nth-child(2) .count`);
+  if(countEl) countEl.textContent = post.comments.length;
+}
+ 
+function deletePost(postId) {
+  posts = posts.filter(p=>p.id!==postId);
+  if(currentScreen==='home') renderFeed();
+  if(currentScreen==='profile') renderProfile(viewingProfileId);
+  showToast('Post deleted');
+}
+ 
+// ═══════════════════════════════════════════════════════
+// REELS
+// ═══════════════════════════════════════════════════════
+function renderReels() {
+  const visible = getAllVisiblePosts();
+  const container = document.getElementById('reels-container');
+  if(!visible.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🎞️</div><p>Nothing to scroll</p></div>';
+    return;
+  }
+  container.innerHTML = visible.map((p,i) => {
+    const a = users[p.authorId];
+    if(!a) return '';
+    const liked = p.likes.includes(meId);
+    return `
+    <div class="reel-item">
+      <img src="${p.url}" onerror="this.style.display='none'" />
+      <div class="reel-gradient"></div>
+      <div class="reel-info">
+        <div class="reel-author" onclick="goViewProfile('${a.id}')">
+          <img src="${a.pfp}" onerror="this.src='https://api.dicebear.com/7.x/adventurer/svg?seed=fallback'" />
+          <div><div class="name">${escHtml(a.displayName)}</div><div class="sub">@${a.username}</div></div>
+        </div>
+        ${p.caption ? `<div class="reel-caption">${escHtml(p.caption)}</div>` : ''}
+      </div>
+      <div class="reel-actions">
+        <button class="reel-action-btn" onclick="toggleLike('${p.id}')">${liked?'❤️':'🤍'}<span class="count">${p.likes.length}</span></button>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:28px;">💬<span style="font-size:12px;color:rgba(255,255,255,.8);">${p.comments.length}</span></div>
+      </div>
+      <div class="reel-counter">${i+1}/${visible.length}</div>
+    </div>`;
+  }).join('');
+}
+ 
+// ═══════════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════════
+function renderSearch() {
+  const q = (document.getElementById('search-input').value||'').toLowerCase().trim();
+  const list = Object.values(users).filter(u => {
+    if(u.id===meId) return false;
+    if(me().blocked.includes(u.id)) return false;
+    if((u.blocked||[]).includes(meId)) return false;
+    if(!q) return true;
+    return u.username.includes(q) || u.displayName.toLowerCase().includes(q);
+  });
+  const results = document.getElementById('search-results');
+  if(!list.length) { results.innerHTML='<div class="empty-state"><div class="empty-icon">👻</div><p>No users found</p></div>'; return; }
+  results.innerHTML = list.map(u => {
+    const isF = me().following.includes(u.id);
+    return `
+    <div class="user-result">
+      <div class="user-result-info" onclick="goViewProfile('${u.id}')">
+        <img src="${u.pfp}" onerror="this.src='https://api.dicebear.com/7.x/adventurer/svg?seed=fallback'" />
+        <div>
+          <div class="name">${escHtml(u.displayName)}</div>
+          <div class="uname">@${u.username}</div>
+          <div class="flw">${u.followers.length} followers</div>
+        </div>
+      </div>
+      <button class="follow-btn ${isF?'following':''}" onclick="toggleFollow('${u.id}')">${isF?'Following':'Follow'}</button>
+    </div>`;
+  }).join('');
+}
+ 
+// ═══════════════════════════════════════════════════════
+// FOLLOW / BLOCK
+// ═══════════════════════════════════════════════════════
+function toggleFollow(targetId) {
+  const target = users[targetId];
+  if(!target || targetId===meId) return;
+  const isF = me().following.includes(targetId);
+  if(isF) {
+    users[meId].following = users[meId].following.filter(x=>x!==targetId);
+    users[targetId].followers = users[targetId].followers.filter(x=>x!==meId);
+    showToast('Unfollowed @'+target.username);
+  } else {
+    users[meId].following.push(targetId);
+    users[targetId].followers.push(meId);
+    showToast('Following @'+target.username+'!');
+  }
+  if(currentScreen==='search') renderSearch();
+  if(currentScreen==='profile') renderProfile(viewingProfileId);
+}
+ 
+function toggleBlock(targetId) {
+  const target = users[targetId];
+  if(!target) return;
+  const isB = me().blocked.includes(targetId);
+  if(isB) {
+    users[meId].blocked = users[meId].blocked.filter(x=>x!==targetId);
+    showToast('Unblocked @'+target.username);
+  } else {
+    users[meId].blocked.push(targetId);
+    users[meId].following = users[meId].following.filter(x=>x!==targetId);
+    users[targetId].followers = users[targetId].followers.filter(x=>x!==meId);
+    showToast('Blocked @'+target.username);
+  }
+  renderProfile(viewingProfileId);
+}
+ 
+// ═══════════════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════════════════
+function renderProfile(userId) {
+  const u = users[userId];
+  if(!u) return;
+  const isMine = userId===meId;
+  const isF = me().following.includes(userId);
+  const isB = me().blocked.includes(userId);
+  const theyBlocked = (u.blocked||[]).includes(meId);
+ 
+  document.getElementById('profile-pfp').src = u.pfp;
+  document.getElementById('stat-followers').textContent = u.followers.length;
+  document.getElementById('stat-following').textContent = u.following.length;
+ 
+  // Info block
+  const info = document.getElementById('profile-info');
+  info.innerHTML = `
+    <div style="font-weight:800;font-size:18px;">${escHtml(u.displayName)}</div>
+    <div style="color:#888;font-size:13px;">@${u.username}</div>
+    ${u.bio ? `<div style="color:#bbb;font-size:13px;margin-top:4px;">${escHtml(u.bio)}</div>` : ''}
+  `;
+ 
+  // Buttons
+  const btns = document.getElementById('profile-btns');
+  if(isMine) {
+    btns.innerHTML = `
+      <button class="btn-ghost" onclick="openEditModal()" style="flex:1;">Edit Profile</button>
+      <button class="btn-danger-ghost" onclick="logout()">Log Out</button>
+    `;
+  } else {
+    btns.innerHTML = `
+      ${!isB ? `<button class="follow-btn ${isF?'following':''}" style="flex:1;border-radius:10px;padding:10px 0;font-size:14px;" onclick="toggleFollow('${userId}')">${isF?'Following':'Follow'}</button>` : ''}
+      <button style="background:#111118;border:1px solid ${isB?'#ff6b6b':'#2a2a3e'};border-radius:10px;padding:10px 16px;color:${isB?'#ff6b6b':'#888'};font-weight:600;cursor:pointer;font-size:13px;" onclick="toggleBlock('${userId}')">${isB?'Unblock':'Block'}</button>
+    `;
+  }
+ 
+  // Blocked notice
+  document.getElementById('profile-blocked-notice').style.display = (isB && !isMine) ? 'block' : 'none';
+ 
+  // Posts
+  const uPosts = posts.filter(p=>p.authorId===userId).sort((a,b)=>b.ts-a.ts);
+  document.getElementById('stat-posts').textContent = uPosts.length;
+ 
+  const grid = document.getElementById('posts-grid');
+  const empty = document.getElementById('profile-empty');
+ 
+  if(isB && !isMine) { grid.innerHTML=''; empty.style.display='none'; return; }
+  if(theyBlocked && !isMine) {
+    grid.innerHTML=''; empty.style.display='none';
+    document.getElementById('profile-info').innerHTML = '<div style="color:#777;margin-top:8px;">This account is unavailable</div>';
+    btns.innerHTML='';
+    return;
+  }
+ 
+  if(!uPosts.length) { grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  grid.innerHTML = uPosts.map(p=>`
+    <div class="grid-post">
+      <img src="${p.url}" onerror="this.style.display='none'" />
+      ${isMine ? `<button class="grid-delete-btn" onclick="deletePost('${p.id}')">×</button>` : ''}
+    </div>
+  `).join('');
+}
+ 
+// ═══════════════════════════════════════════════════════
+// CREATE POST
+// ═══════════════════════════════════════════════════════
+function openCreateModal() {
+  selectedSample = '';
+  document.getElementById('post-url-input').value = '';
+  document.getElementById('post-caption').value = '';
+  document.getElementById('post-preview').style.display = 'none';
+  const grid = document.getElementById('samples-grid');
+  grid.innerHTML = SAMPLES.map(s=>`
+    <div class="sample-img" id="smp-${btoa(s).slice(0,8)}" onclick="selectSample('${s}')">
+      <img src="${s}" />
+    </div>
+  `).join('');
+  document.getElementById('create-modal').classList.add('open');
+}
+ 
+function closeCreateModal() { document.getElementById('create-modal').classList.remove('open'); }
+ 
+function selectSample(url) {
+  selectedSample = url;
+  document.getElementById('post-url-input').value = '';
+  document.querySelectorAll('.sample-img').forEach(el=>el.classList.remove('selected'));
+  // mark selected by iterating samples
+  SAMPLES.forEach(s=>{
+    const el = document.getElementById('smp-'+btoa(s).slice(0,8));
+    if(el) el.classList.toggle('selected', s===url);
+  });
+  const prev = document.getElementById('post-preview');
+  prev.src = url; prev.style.display = 'block';
+}
+ 
+function onPostUrlChange() {
+  const url = document.getElementById('post-url-input').value.trim();
+  if(!url) { document.getElementById('post-preview').style.display='none'; return; }
+  selectedSample = '';
+  document.querySelectorAll('.sample-img').forEach(el=>el.classList.remove('selected'));
+  const prev = document.getElementById('post-preview');
+  prev.src = url; prev.style.display = 'block';
+}
+ 
+function submitPost() {
+  const urlInput = document.getElementById('post-url-input').value.trim();
+  const url = urlInput || selectedSample;
+  const caption = document.getElementById('post-caption').value.trim();
+  if(!url) { showToast('Pick or paste an image', false); return; }
+  posts.unshift({id:'p'+uid(), authorId:meId, url, caption, likes:[], comments:[], ts:Date.now()});
+  closeCreateModal();
+  showToast('Posted! 🚀');
+  if(currentScreen==='home') renderFeed();
+  if(currentScreen==='profile') renderProfile(viewingProfileId);
+}
+ 
+// ═══════════════════════════════════════════════════════
+// EDIT PROFILE
+// ═══════════════════════════════════════════════════════
+function openEditModal() {
+  const u = me();
+  document.getElementById('edit-dname').value = u.displayName;
+  document.getElementById('edit-bio').value = u.bio||'';
+  editAvSeed = uid(); editAvStyle='adventurer'; editAvBg='b6e3f4';
+  updateEditPfp();
+  buildAvStylesRow('edit-av-styles-row', editAvStyle, s=>{ editAvStyle=s; updateEditPfp(); buildAvStylesRow('edit-av-styles-row',s,arguments.callee); });
+  buildAvBgsRow('edit-av-bgs-row', editAvBg, b=>{ editAvBg=b; updateEditPfp(); buildAvBgsRow('edit-av-bgs-row',b,arguments.callee); });
+  document.getElementById('edit-modal').classList.add('open');
+}
+ 
+function closeEditModal() { document.getElementById('edit-modal').classList.remove('open'); }
+ 
+function saveEditProfile() {
+  const dname = document.getElementById('edit-dname').value.trim();
+  const bio = document.getElementById('edit-bio').value.trim();
+  if(!dname) { showToast('Name cannot be empty', false); return; }
+  users[meId].displayName = dname;
+  users[meId].bio = bio;
+  users[meId].pfp = buildPfpUrl(editAvStyle, editAvSeed, editAvBg);
+  closeEditModal();
+  showToast('Profile updated!');
+  renderProfile(meId);
+}
+ 
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+ 
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+(function init() {
+  // Build demo users list
+  const list = document.getElementById('demo-users-list');
+  ['u1','u2','u3'].forEach(id => {
+    const u = users[id];
+    const btn = document.createElement('button');
+    btn.className = 'demo-btn';
+    btn.innerHTML = `<img src="${u.pfp}" /><div><div style="font-weight:700;font-size:13px;">${u.displayName}</div><div style="font-size:12px;color:#888;">@${u.username}</div></div>`;
+    btn.onclick = () => loginAs(id);
+    list.appendChild(btn);
+  });
+ 
+  // Init signup avatar
+  initSignupAvatar();
+ 
+  // Tab click handler for signup — reinit avatar on tab switch
+  const origSwitch = window.switchLoginTab;
+  window.switchLoginTab = function(tab) {
+    origSwitch(tab);
+    if(tab==='signup') initSignupAvatar();
+  };
+})();
+</script>
+</body>
+</html>
